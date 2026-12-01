@@ -37,13 +37,3 @@ rgb = model(coords)  # (1024, 3)
 ```
 
 The model defaults to seven hidden layers of width 128, a carrier coefficient of `19/64`, and 99,843 trainable parameters for RGB. The `carrier` and `residual` flags independently enable the two paths. For matched ablations, keep the backbone, seed, and initialization bound fixed across variants. The FINER backbone defaults to a first-layer weight bound of 0.3125. To reproduce the plain FINER comparison with a bound of 0.5, use `CAREINR(backbone="finer", carrier=False, residual=False, first_weight_bound=0.5)`.
-
-## Project page
-
-Open [docs/index.html](docs/index.html) locally to explore reconstructions across five imaging tasks. To view the page via a local web server, run
-
-```sh
-python -m http.server 8000 --bind 127.0.0.1 --directory docs
-```
-
-Then open [localhost:8000](http://localhost:8000).
