@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="CARE-INR adds fixed coordinate carriers and residual feature connections to implicit neural representations. Explore reconstructions across five imaging tasks.">
+  <title>CARE-INR: CArrier REsidual Implicit Neural Representations</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+  <main class="care-page" id="care-project">
+    <header class="care-intro">
+      <div>
+        <h1>CARE-INR</h1>
+        <p class="care-title">CArrier REsidual Implicit Neural Representations</p>
+      </div>
+      <div class="care-credit">
+        <p class="care-authors">Namhoon Kim, Daqian Bao,<br> Sungwon Jeong, Sara Fridovich-Keil</p>
+        <p>Georgia Institute of Technology</p>
+      </div>
+    </header>
+    <div class="care-overview">
+      <p>CARE-INR gives each hidden layer direct access to the input coordinates and carries features forward through residual connections. Both paths fit within the trainable parameter budget of the original coordinate network.</p>
+      <nav aria-label="Project sections">
+        <a href="#care-method">Method</a>
+        <a href="#care-results">Results</a>
+        <a href="#care-demo">Code &amp; demo</a>
+      </nav>
+    </div>
+
+    <section class="care-gallery" id="care-comparisons" aria-labelledby="care-example-title">
+      <h2 id="care-example-title">Reconstruction examples</h2>
+      <p>The enlarged views show the marked region in each image. Each example uses the FINER backbone and 4,000 fitting iterations.</p>
+      <fieldset class="care-controls" hidden>
+        <legend class="care-sr-only">Choose an imaging task</legend>
+          <input class="care-radio" type="radio" name="care-example" value="compression" id="care-select-compression" aria-controls="care-sample"
+                 data-sample="DIV2K 0847" data-scene="A vintage car parked on a city street."
+                 data-detail="Spokes and metal rim of a vintage car wheel." data-grid="1356 2040" data-box="1092 1386 1220 1514" checked>
+          <label for="care-select-compression">Image compression</label>
+          <input class="care-radio" type="radio" name="care-example" value="ct" id="care-select-ct" aria-controls="care-sample"
+                 data-sample="Mayo C031 · 50 views" data-window="All three CT crops use the same display window." data-scene="An axial chest CT slice."
+                 data-detail="A small branching structure beside a bright tissue boundary." data-grid="512 512" data-box="280 160 408 288">
+          <label for="care-select-ct">Sparse-view CT</label>
+          <input class="care-radio" type="radio" name="care-example" value="sr" id="care-select-sr" aria-controls="care-sample"
+                 data-sample="SatSynthBurst · Landcover-1339590" data-scene="An overhead view of fields with diagonal ridges."
+                 data-detail="Parallel diagonal ridges in an agricultural field." data-grid="256 256" data-box="92 84 132 124">
+          <label for="care-select-sr">Multi-image super-resolution</label>
+          <input class="care-radio" type="radio" name="care-example" value="denoising" id="care-select-denoising" aria-controls="care-sample"
+                 data-sample="DIV2K 0845" data-scene="An upward view between glass skyscrapers."
+                 data-detail="Rows of rectangular windows on a glass façade." data-grid="2040 1356" data-box="1050 294 1178 422">
+          <label for="care-select-denoising">Denoising</label>
+          <input class="care-radio" type="radio" name="care-example" value="lensless" id="care-select-lensless" aria-controls="care-sample"
+                 data-sample="DiffuserCam · im416" data-scene="An insect beside a purple and white flower."
+                 data-detail="An insect against a dark background." data-grid="240 135" data-box="117 65 157 105">
+          <label for="care-select-lensless">Lensless imaging</label>
+      </fieldset>
+      <figure class="care-example" id="care-sample" aria-labelledby="care-sample-caption">
+        <div class="care-grid">
+          <div class="care-shot">
+            <div class="care-stage">
+              <div class="care-scene" style="width:66.4706%">
+                <img src="assets/compression-scene.webp" width="319" height="480" alt="A vintage car parked on a city street.">
+                <span class="care-box" aria-hidden="true" style="left:80.5310%;top:67.9412%;width:9.4395%;height:6.2745%"></span>
+              </div>
+            </div>
+            <span>Full scene</span>
+          </div>
+          <div class="care-shot">
+            <div class="care-stage"><img src="assets/compression-finer.webp" width="128" height="128" data-crop="finer" alt="FINER crop. Spokes and metal rim of a vintage car wheel."></div>
+            <span>FINER</span>
+          </div>
+          <div class="care-shot care-ours">
+            <div class="care-stage"><img src="assets/compression-care.webp" width="128" height="128" data-crop="care" alt="CARE-INR crop. Spokes and metal rim of a vintage car wheel."></div>
+            <span>CARE-INR</span>
+          </div>
+          <div class="care-shot">
+            <div class="care-stage"><img src="assets/compression-truth.webp" width="128" height="128" data-crop="truth" alt="Ground truth crop. Spokes and metal rim of a vintage car wheel."></div>
+            <span>Ground truth</span>
+          </div>
+        </div>
+        <figcaption id="care-sample-caption" aria-live="polite"><strong>DIV2K 0847</strong> <span>128 × 128 pixel crop. Spokes and metal rim of a vintage car wheel.</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="care-section" id="care-method" aria-labelledby="care-method-title">
+      <h2 id="care-method-title">How CARE-INR works</h2>
+      <div class="care-method-text">
+        <p><strong>Coordinate carrier.</strong> We copy the initial first-layer weight matrix, freeze the copy, and use it to project the input coordinates. Each hidden layer adds this same projection, scaled by α = 19/64, before its activation. The original first layer remains trainable.</p>
+        <p><strong>Residual connection.</strong> Starting at the second hidden layer, we add the incoming features to the activated branch output and divide the sum by √2. The coordinate and residual paths introduce no trainable parameters and work with both FINER and SIREN activations.</p>
+      </div>
+      <figure class="care-architecture">
+        <a href="assets/architecture.webp" aria-label="Open the full-size CARE-INR architecture diagram">
+          <img src="assets/architecture.webp" width="1536" height="607" loading="lazy" alt="Architecture overview and layer diagrams showing a fixed coordinate projection added before activation and a residual connection from the preceding hidden layer.">
+        </a>
+        <figcaption>CARE-INR architecture. <a href="assets/architecture.webp">View full size</a></figcaption>
+      </figure>
+    </section>
+
+    <section class="care-section care-results" id="care-results" aria-labelledby="care-results-title">
+      <div>
+        <h2 id="care-results-title">Reconstruction quality</h2>
+        <p>On these five tasks, CARE-INR with a FINER backbone improves mean PSNR over plain FINER in all seven evaluation conditions. The largest gain is 3.31 dB for CT from 25 views.</p>
+        <p class="care-notes">Both models use seven hidden layers of width 128 and 4,000 iterations per fit. The first-layer weight bound is 0.5 for plain FINER and 0.3125 for CARE-INR.</p>
+      </div>
+      <div>
+        <table>
+          <caption>Mean PSNR (dB) · Higher is better</caption>
+          <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR</th></tr></thead>
+          <tbody>
+              <tr><th scope="row">Image compression</th><td>27.44</td><td>27.90</td></tr>
+              <tr><th scope="row">CT · 25 views</th><td>28.97</td><td>32.28</td></tr>
+              <tr><th scope="row">CT · 50 views</th><td>31.05</td><td>33.40</td></tr>
+              <tr><th scope="row">CT · 100 views</th><td>31.27</td><td>33.52</td></tr>
+              <tr><th scope="row">Multi-image super-resolution</th><td>35.13</td><td>36.53</td></tr>
+              <tr><th scope="row">Denoising</th><td>26.76</td><td>27.26</td></tr>
+              <tr><th scope="row">Lensless imaging</th><td>15.36</td><td>16.03</td></tr>
+          </tbody>
+        </table>
+        <p class="care-notes">Each target contributes equally after averaging its three seeds. Each condition uses 10 targets, except multi-image super-resolution (12) and lensless imaging (20).</p>
+      </div>
+    </section>
+
+    <section class="care-section care-demo" id="care-demo" aria-labelledby="care-demo-title">
+      <div>
+        <h2 id="care-demo-title">Run the demo</h2>
+        <p>Fit the built-in contour image on CPU, or supply your own RGB image. The demo saves the target and reconstruction and reports full-image PSNR.</p>
+        <a class="care-link" href="https://github.com/voilalab/CARE-INR">View the code on GitHub</a>
+      </div>
+      <div class="care-commands">
+        <p>From the repository directory</p>
+        <pre><code>python demo.py</code></pre>
+        <p>To fit your own image with SIREN</p>
+        <pre><code>python demo.py --image photo.jpg --backbone siren</code></pre>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
