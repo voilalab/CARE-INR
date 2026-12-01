@@ -4,35 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="CARE-INR adds fixed coordinate carriers and residual feature connections to implicit neural representations. Explore reconstructions across five imaging tasks.">
+  <meta name="description" content="CARE-INR adds coordinate carriers and residual connections to implicit neural representations for image reconstruction.">
   <title>CARE-INR: CArrier REsidual Implicit Neural Representations</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="gallery.js"></script>
 </head>
 <body>
-  <main class="care-page" id="care-project">
-    <header class="care-intro">
-      <div>
-        <h1>CARE-INR</h1>
-        <p class="care-title">CArrier REsidual Implicit Neural Representations</p>
+<main id="care-project" class="care-page">
+  <header class="hero">
+    <div class="hero-body">
+      <h1 class="title publication-title">CARE-INR: CArrier REsidual<br class="title-break">
+        Implicit Neural Representations</h1>
+      <p class="publication-authors">
+        <span class="author-block"><a href="https://etoilekim.github.io/">Namhoon Kim</a>,</span>
+        <span class="author-block"><a href="https://orcid.org/0000-0002-1741-4504">Daqian Bao</a>,</span>
+        <span class="author-block"><a href="https://github.com/sjeong304">Sungwon Jeong</a>,</span>
+        <span class="author-block"><a href="https://sarafridov.github.io/">Sara Fridovich-Keil</a></span>
+      </p>
+      <p class="affiliation">Georgia Institute of Technology</p>
+      <div class="publication-links">
+        <a class="resource" href="https://github.com/voilalab/CARE-INR"><span class="command-icon" aria-hidden="true">&lt;/&gt;</span>Code</a>
+        <a class="resource" href="#care-demo"><span class="command-icon" aria-hidden="true">&gt;_</span>Demo</a>
       </div>
-      <div class="care-credit">
-        <p class="care-authors">Namhoon Kim, Daqian Bao,<br> Sungwon Jeong, Sara Fridovich-Keil</p>
-        <p>Georgia Institute of Technology</p>
-      </div>
-    </header>
-    <div class="care-overview">
-      <p>CARE-INR gives each hidden layer direct access to the input coordinates and carries features forward through residual connections. Both paths fit within the trainable parameter budget of the original coordinate network.</p>
-      <nav aria-label="Project sections">
-        <a href="#care-method">Method</a>
-        <a href="#care-results">Results</a>
-        <a href="#care-demo">Code &amp; demo</a>
-      </nav>
     </div>
+  </header>
 
-    <section class="care-gallery" id="care-comparisons" aria-labelledby="care-example-title">
-      <h2 id="care-example-title">Reconstruction examples</h2>
-      <p>The enlarged views show the marked region in each image. Each example uses the FINER backbone and 4,000 fitting iterations.</p>
+  <figure class="hero teaser" aria-labelledby="teaser-caption">
+    <div class="teaser-strip">
+      <figure><img src="assets/teaser-compression.webp" width="768" height="578" alt="CARE-INR reconstruction of colorful building façades in DIV2K image 0836."><figcaption>Image compression</figcaption></figure>
+      <figure><img src="assets/teaser-ct.webp" width="512" height="512" alt="CARE-INR reconstruction of axial Mayo CT slice C023 from 50 views, displayed with intensities from 0 to 0.3."><figcaption>Sparse-view CT <span>(50 views)</span></figcaption></figure>
+      <figure><img src="assets/teaser-sr.webp" width="256" height="256" alt="CARE-INR reconstruction of rooftops and streets in SatSynthBurst image Landcover-770726."><figcaption>Multi-image super-resolution</figcaption></figure>
+    </div>
+    <figcaption id="teaser-caption"><strong>CARE-INR reconstructions after 4,000 iterations.</strong> Each image is fitted separately using a FINER backbone with a fixed coordinate carrier and residual connections.</figcaption>
+  </figure>
+
+  <section class="paper-section prose" aria-labelledby="care-abstract">
+    <h2 id="care-abstract">Abstract</h2>
+    <p>Implicit neural representations encode an image in the weights of a coordinate network. With a limited number of weights and fitting iterations, fine details can be difficult to recover. We introduce CARE-INR, which gives each hidden layer access to the input coordinates through a fixed projection and passes features between layers through normalized residual connections. Across network depths, the residual connections help refine Fourier components that a shallow network already fits accurately, while the coordinate carriers improve reconstruction of the remaining components. With both FINER and SIREN backbones, these two paths improve mean PSNR across image compression, sparse-view CT, multi-image super-resolution, denoising, and lensless imaging at a fixed trainable parameter budget.</p>
+  </section>
+
+  <section class="paper-section" id="care-method" aria-labelledby="care-method-title">
+    <h2 id="care-method-title">Method</h2>
+    <figure class="architecture">
+      <a href="assets/architecture.webp" aria-label="Open the full-size architecture figure"><img src="assets/architecture.webp" width="1536" height="607" loading="lazy" alt="CARE-INR network and hidden blocks. The fixed coordinate projection enters before activation, and a skip connection carries the incoming hidden features forward."></a>
+      <figcaption><strong>Coordinate carrier.</strong> A frozen copy of the initial first-layer weights projects the input coordinates once. Every hidden layer adds the same projection, scaled by α = 19/64, before its activation. <strong>Residual connection.</strong> From the second hidden layer onward, we add the incoming features to the activated branch output and divide the sum by √2.</figcaption>
+    </figure>
+  </section>
+
+  <section class="paper-section" id="care-comparisons" aria-labelledby="care-example-title">
+    <h2 id="care-example-title">Reconstruction results</h2>
+    <p class="section-intro">Compare FINER and CARE-INR on the marked region of each image after 4,000 iterations.</p>
       <fieldset class="care-controls" hidden>
         <legend class="care-sr-only">Choose an imaging task</legend>
           <input class="care-radio" type="radio" name="care-example" value="compression" id="care-select-compression" aria-controls="care-sample"
@@ -82,32 +103,14 @@
         </div>
         <figcaption id="care-sample-caption" aria-live="polite"><strong>DIV2K 0847</strong> <span>128 × 128 pixel crop. Spokes and metal rim of a vintage car wheel.</span></figcaption>
       </figure>
-    </section>
+  </section>
 
-    <section class="care-section" id="care-method" aria-labelledby="care-method-title">
-      <h2 id="care-method-title">How CARE-INR works</h2>
-      <div class="care-method-text">
-        <p><strong>Coordinate carrier.</strong> We copy the initial first-layer weight matrix, freeze the copy, and use it to project the input coordinates. Each hidden layer adds this same projection, scaled by α = 19/64, before its activation. The original first layer remains trainable.</p>
-        <p><strong>Residual connection.</strong> Starting at the second hidden layer, we add the incoming features to the activated branch output and divide the sum by √2. The coordinate and residual paths introduce no trainable parameters and work with both FINER and SIREN activations.</p>
-      </div>
-      <figure class="care-architecture">
-        <a href="assets/architecture.webp" aria-label="Open the full-size CARE-INR architecture diagram">
-          <img src="assets/architecture.webp" width="1536" height="607" loading="lazy" alt="Architecture overview and layer diagrams showing a fixed coordinate projection added before activation and a residual connection from the preceding hidden layer.">
-        </a>
-        <figcaption>CARE-INR architecture. <a href="assets/architecture.webp">View full size</a></figcaption>
-      </figure>
-    </section>
-
-    <section class="care-section care-results" id="care-results" aria-labelledby="care-results-title">
-      <div>
-        <h2 id="care-results-title">Reconstruction quality</h2>
-        <p>On these five tasks, CARE-INR with a FINER backbone improves mean PSNR over plain FINER in all seven evaluation conditions. The largest gain is 3.31 dB for CT from 25 views.</p>
-        <p class="care-notes">Both models use seven hidden layers of width 128 and 4,000 iterations per fit. The first-layer weight bound is 0.5 for plain FINER and 0.3125 for CARE-INR.</p>
-      </div>
-      <div>
-        <table>
-          <caption>Mean PSNR (dB) · Higher is better</caption>
-          <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR</th></tr></thead>
+  <section class="paper-section prose" id="care-results" aria-labelledby="care-results-title">
+    <h2 id="care-results-title">Quantitative results</h2>
+    <p>CARE-INR improves mean PSNR over the plain FINER backbone in each of the seven conditions. The largest gain is on CT with 25 views, where mean PSNR rises from 28.97 to 32.28 dB.</p>
+    <table>
+      <caption>Mean PSNR (dB)</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR</th></tr></thead>
           <tbody>
               <tr><th scope="row">Image compression</th><td>27.44</td><td>27.90</td></tr>
               <tr><th scope="row">CT · 25 views</th><td>28.97</td><td>32.28</td></tr>
@@ -117,24 +120,19 @@
               <tr><th scope="row">Denoising</th><td>26.76</td><td>27.26</td></tr>
               <tr><th scope="row">Lensless imaging</th><td>15.36</td><td>16.03</td></tr>
           </tbody>
-        </table>
-        <p class="care-notes">Each target contributes equally after averaging its three seeds. Each condition uses 10 targets, except multi-image super-resolution (12) and lensless imaging (20).</p>
-      </div>
-    </section>
+    </table>
+    <p class="table-note">Each model uses seven hidden layers of width 128 and 4,000 iterations. The first-layer weight bound is 0.5 for FINER and 0.3125 for CARE-INR. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
+  </section>
 
-    <section class="care-section care-demo" id="care-demo" aria-labelledby="care-demo-title">
-      <div>
-        <h2 id="care-demo-title">Run the demo</h2>
-        <p>Fit the built-in contour image on CPU, or supply your own RGB image. The demo saves the target and reconstruction and reports full-image PSNR.</p>
-        <a class="care-link" href="https://github.com/voilalab/CARE-INR">View the code on GitHub</a>
-      </div>
-      <div class="care-commands">
-        <p>From the repository directory</p>
-        <pre><code>python demo.py</code></pre>
-        <p>To fit your own image with SIREN</p>
-        <pre><code>python demo.py --image photo.jpg --backbone siren</code></pre>
-      </div>
-    </section>
-  </main>
+  <section class="paper-section prose" id="care-demo" aria-labelledby="care-demo-title">
+    <h2 id="care-demo-title">Image fitting demo</h2>
+    <p>From the <a href="https://github.com/voilalab/CARE-INR">repository</a>, fit the built-in example on CPU. The demo writes the target and reconstruction to <code>results/</code> and reports full-image PSNR.</p>
+    <pre><code>python -m pip install -r requirements.txt
+python demo.py</code></pre>
+    <p>To fit your own image with the SIREN backbone, run <code>python demo.py --image photo.png --backbone siren</code>.</p>
+  </section>
+
+  <p class="template-credit">Page layout adapted from <a href="https://github.com/nerfies/nerfies.github.io/tree/657409a62d59a93163872c0e4921cf651b987810">Nerfies</a> by Keunhong Park and colleagues, licensed under <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+</main>
 </body>
 </html>
