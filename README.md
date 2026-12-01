@@ -27,13 +27,19 @@ Use `python demo.py --help` for image size, iteration count, seed, and output se
 
 ## Use the model
 
+For image fitting, each pixel has a fixed `(x, y)` coordinate on an evenly spaced grid in `[-1, 1)` along both axes. The target RGB values are scaled to `[0, 1]`.
+
 ```python
 import torch
 from care_inr import CAREINR
 
 model = CAREINR(backbone="finer")
-coords = torch.rand(1024, 2) * 2 - 1
-rgb = model(coords)  # (1024, 3)
+height, width = 32, 48
+y = 2 * torch.arange(height, dtype=torch.float32) / height - 1
+x = 2 * torch.arange(width, dtype=torch.float32) / width - 1
+yy, xx = torch.meshgrid(y, x, indexing="ij")
+coords = torch.stack((xx, yy), dim=-1)
+rgb = model(coords)  # (height, width, 3)
 ```
 
 The model defaults to seven hidden layers of width 128, a carrier coefficient of `19/64`, and 99,843 trainable parameters for RGB. The `carrier` and `residual` flags independently enable the two paths. For matched ablations, keep the backbone, seed, and initialization bound fixed across variants. The FINER backbone defaults to a first-layer weight bound of 0.3125. To reproduce the plain FINER comparison with a bound of 0.5, use `CAREINR(backbone="finer", carrier=False, residual=False, first_weight_bound=0.5)`.
