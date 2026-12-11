@@ -25,7 +25,7 @@
       <p class="affiliation">Georgia Institute of Technology</p>
       <div class="actions">
         <a class="button primary" href="https://github.com/voilalab/CARE-INR">Code</a>
-        <a class="button" href="#care-demo">Image fitting demo</a>
+        <a class="button" href="#care-demo">DIV2K demo</a>
       </div>
     </div>
     <figure class="teaser panel" aria-labelledby="teaser-caption">
@@ -62,7 +62,7 @@
   <section class="paper-section" id="care-comparisons" aria-labelledby="care-example-title">
     <h2 id="care-example-title">Reconstruction results</h2>
     <p class="section-intro">Explore the five examples from Figure 1. Each crop shows the same region for plain FINER, CARE-INR (FINER), and ground truth. Both models use the same initialization bound and 4,000 iterations.</p>
-    <div class="comparison panel">
+    <div class="comparison panel" id="care-demo">
       <fieldset class="care-controls" hidden>
         <legend class="care-sr-only">Choose an imaging task</legend>
           <input class="care-radio" type="radio" name="care-example" value="compression" id="care-select-compression" aria-controls="care-sample"
@@ -100,10 +100,12 @@
           <div class="care-shot">
             <div class="care-stage"><img src="assets/compression-finer.webp" width="128" height="128" data-crop="finer" alt="FINER crop. Spokes and metal rim of a vintage car wheel."></div>
             <span>FINER</span>
+            <small data-div2k-demo>26.25 dB</small>
           </div>
           <div class="care-shot care-ours">
             <div class="care-stage"><img src="assets/compression-care.webp" width="128" height="128" data-crop="care" alt="CARE-INR crop. Spokes and metal rim of a vintage car wheel."></div>
             <span>CARE-INR</span>
+            <small data-div2k-demo>26.69 dB</small>
           </div>
           <div class="care-shot">
             <div class="care-stage"><img src="assets/compression-truth.webp" width="128" height="128" data-crop="truth" alt="Ground truth crop. Spokes and metal rim of a vintage car wheel."></div>
@@ -112,6 +114,19 @@
         </div>
         <figcaption id="care-sample-caption" aria-live="polite"><strong>DIV2K 0847</strong> <span>128 × 128 pixel crop. Spokes and metal rim of a vintage car wheel.</span></figcaption>
       </figure>
+      <section class="demo-recipe" data-div2k-demo aria-labelledby="care-demo-title">
+        <h3 id="care-demo-title">Reproduce the DIV2K 0847 wheel-spoke comparison</h3>
+        <p>The scores above are full-image PSNR from the paper runs on the original 1,356 × 2,040 RGB image. The marked 128 × 128 crop shows the wheel spokes. Both models use the same initial trainable weights (seed 0), seven hidden layers of width 128, and 4,000 full-image Adam iterations. CARE-INR enables the carrier and residual paths.</p>
+        <p>Download the <a href="https://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_valid_HR.zip">DIV2K validation HR archive</a>. Place it in the repository root and run these commands on a CUDA GPU.</p>
+        <pre><code>unzip DIV2K_valid_HR.zip DIV2K_valid_HR/0847.png
+python -m pip install -r requirements.txt
+
+# FINER
+python demo.py --plain --device cuda
+# CARE-INR (FINER)
+python demo.py --device cuda</code></pre>
+        <p>Each command prints full-image PSNR and saves the full reconstruction and <code>wheel.png</code> in its own directory under <code>results/</code>.</p>
+      </section>
     </div>
   </section>
 
@@ -133,32 +148,6 @@
         </tbody>
       </table>
       <p class="table-note">Both models use a first-layer weight bound of 0.3125, seven hidden layers of width 128, and 4,000 iterations. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
-    </div>
-  </section>
-
-  <section class="paper-section" id="care-demo" aria-labelledby="care-demo-title">
-    <h2 id="care-demo-title">Image fitting demo</h2>
-    <p>The <a href="https://github.com/voilalab/CARE-INR">demo</a> fits a 96 × 96 contour map using the paper’s CARE-INR (FINER) model with seven hidden layers of width 128. The default run fits all pixels for 4,000 iterations on CPU with seed 0.</p>
-    <div class="demo-layout">
-      <figure class="demo-result panel">
-        <div class="demo-pair">
-          <div class="care-shot">
-            <img src="assets/demo/target.png" width="96" height="96" loading="lazy" alt="Original contour map with curved bands of teal and gold.">
-            <span>Ground truth</span>
-          </div>
-          <div class="care-shot">
-            <img src="assets/demo/reconstruction.png" width="96" height="96" loading="lazy" alt="CARE-INR reconstruction of the same contour map after 4,000 iterations.">
-            <span>CARE-INR</span>
-          </div>
-        </div>
-        <figcaption>Full-image PSNR <strong>66.27 dB</strong>, measured before rounding the reconstruction to 8-bit RGB.</figcaption>
-      </figure>
-      <div>
-        <p>Run from the repository root to save both images in <code>results/</code>.</p>
-        <pre><code>python -m pip install -r requirements.txt
-python demo.py</code></pre>
-        <p>To fit your own image with the SIREN backbone, run <code>python demo.py --image photo.png --backbone siren</code>.</p>
-      </div>
     </div>
   </section>
 

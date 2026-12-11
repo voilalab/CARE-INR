@@ -1,7 +1,8 @@
-"""Fit one RGB image with CARE-INR and save its reconstruction."""
+"""Fit DIV2K 0847 or a supplied RGB image with CARE-INR or its plain backbone."""
 
 import argparse
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -12,30 +13,16 @@ from torch.nn.functional import mse_loss
 from care_inr import CAREINR
 
 
+DIV2K_IMAGE = Path("DIV2K_valid_HR/0847.png")
+WHEEL_BOX = (1092, 1386, 1220, 1514)
+
+
 def coordinate_grid(height, width):
-    y = 2 * torch.arange(height, dtype=torch.float32) / height - 1
-    x = 2 * torch.arange(width, dtype=torch.float32) / width - 1
+    # Use the same half-open grid and float32 rounding as the DIV2K runs.
+    y = torch.from_numpy(np.linspace(-1, 1, height, endpoint=False, dtype=np.float32))
+    x = torch.from_numpy(np.linspace(-1, 1, width, endpoint=False, dtype=np.float32))
     yy, xx = torch.meshgrid(y, x, indexing="ij")
     return torch.stack((xx, yy), dim=-1)
-
-
-def load_target(path, size):
-    if path is not None:
-        with Image.open(path) as image:
-            target = ImageOps.exif_transpose(image).convert("RGB")
-        target.thumbnail((size, size), Image.Resampling.LANCZOS)
-        return target
-
-    # A contour map with broad color gradients and thin boundaries.
-    x, y = coordinate_grid(size, size).unbind(-1)
-    elevation = (torch.sin(3 * x + 1.8 * y) + 0.6 * torch.cos(5 * y - x)
-                 + 0.3 * torch.sin(6 * x - 4 * y) + 1.9) / 3.8
-    teal = torch.tensor([0.07, 0.36, 0.42])
-    sand = torch.tensor([1.0, 0.78, 0.45])
-    color = torch.lerp(teal, sand, elevation.unsqueeze(-1))
-    contours = (0.5 + 0.5 * torch.cos(12 * math.pi * elevation)).pow(12)
-    color *= 1 - 0.55 * contours.unsqueeze(-1)
-    return Image.fromarray((255 * color).round().to(torch.uint8).numpy())
 
 
 def backward_image_mse(model, coords, pixels, chunk_size=65_536):
@@ -51,31 +38,44 @@ def backward_image_mse(model, coords, pixels, chunk_size=65_536):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", type=Path, help="input image (default: built-in contour map)")
-    parser.add_argument("--size", type=int, default=96, help="maximum image side in pixels")
+    parser.add_argument("--image", type=Path, default=DIV2K_IMAGE, help=f"input image (default: {DIV2K_IMAGE})")
+    parser.add_argument("--size", type=int, help="optional maximum image side in pixels (default: native resolution)")
     parser.add_argument("--iterations", type=int, default=4_000, help="training iterations (default: 4000)")
     parser.add_argument("--backbone", choices=("finer", "siren"), default="finer")
+    parser.add_argument("--plain", action="store_true", help="fit the backbone with both carrier and residual paths disabled")
     parser.add_argument("--device", default="cpu", help="PyTorch device, e.g. cpu, cuda, or mps")
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--output", type=Path, default=Path("results"), help="output directory")
+    parser.add_argument("--output", type=Path, help="output directory (default: results/<model>)")
     args = parser.parse_args()
-    if args.size < 1 or args.iterations < 1:
+    if (args.size is not None and args.size < 1) or args.iterations < 1:
         parser.error("--size and --iterations must be positive")
-    target_path = args.output / "target.png"
-    reconstruction_path = args.output / "reconstruction.png"
-    if args.image is not None and args.image.resolve() in (target_path.resolve(), reconstruction_path.resolve()):
+    if not args.image.is_file():
+        parser.error(f"missing {args.image}. Extract {DIV2K_IMAGE} from the DIV2K validation HR archive or pass --image PATH.")
+    model_name = args.backbone if args.plain else f"care-inr-{args.backbone}"
+    output = args.output or Path("results") / model_name
+    target_path = output / "target.png"
+    reconstruction_path = output / "reconstruction.png"
+    if args.image.resolve() in (target_path.resolve(), reconstruction_path.resolve()):
         parser.error("choose an output directory that does not contain the input as target.png or reconstruction.png")
 
     device = torch.device(args.device)
     if device.type == "cpu":
         torch.set_num_threads(min(4, torch.get_num_threads()))
-    target = load_target(args.image, args.size)
+    elif device.type == "cuda":
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        torch.use_deterministic_algorithms(True)
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    with Image.open(args.image) as image:
+        target = ImageOps.exif_transpose(image).convert("RGB")
+    if args.size:
+        target.thumbnail((args.size, args.size), Image.Resampling.LANCZOS)
     width, height = target.size
     coords = coordinate_grid(height, width).reshape(-1, 2).to(device)
-    pixels = torch.from_numpy(np.array(target)).reshape(-1, 3).to(device, torch.float32) / 255
+    pixels = torch.from_numpy(np.asarray(target).astype(np.float32) / 255).reshape(-1, 3).to(device)
 
-    model = CAREINR(backbone=args.backbone, seed=args.seed).to(device)
-    print(f"CARE-INR ({args.backbone.upper()}), {model.hidden_layers} hidden layers, "
+    model = CAREINR(backbone=args.backbone, seed=args.seed, carrier=not args.plain, residual=not args.plain).to(device)
+    print(f"{model_name}, {width} x {height}, seed {args.seed}, {model.hidden_layers} hidden layers, "
           f"width {model.hidden_dim}, {args.iterations:,} iterations")
     start_lr, end_lr = 1e-4, 1e-5
     schedule_iterations = 20_000
@@ -90,15 +90,18 @@ def main():
             print(f"Iteration {iteration:>4} | training MSE {loss.item():.6f}")
 
     with torch.inference_mode():
-        prediction = torch.cat([model(chunk) for chunk in coords.split(8192)])
-        mse = mse_loss(prediction, pixels).item()
+        prediction = torch.cat([model(chunk).cpu() for chunk in coords.split(65_536)])
+        mse = mse_loss(prediction.double(), pixels.cpu().double()).item()
         psnr = -10 * math.log10(mse) if mse > 0 else math.inf
         reconstruction = prediction.reshape(height, width, 3).mul(255).round().to(torch.uint8).cpu().numpy()
-    args.output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     target.save(target_path)
-    Image.fromarray(reconstruction).save(reconstruction_path)
+    result = Image.fromarray(reconstruction)
+    result.save(reconstruction_path)
+    if args.image.name == DIV2K_IMAGE.name and target.size == (1356, 2040):
+        result.crop(WHEEL_BOX).save(output / "wheel.png")
     print(f"Full-image PSNR: {psnr:.2f} dB ({width} x {height})")
-    print(f"Saved target.png and reconstruction.png in {args.output}")
+    print(f"Saved results in {output}")
 
 
 if __name__ == "__main__":

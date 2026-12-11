@@ -6,24 +6,40 @@ Namhoon Kim, Daqian Bao, Sungwon Jeong, and Sara Fridovich-Keil · Georgia Insti
 
 CARE-INR gives each hidden layer of a coordinate network direct access to the input coordinates. A frozen copy of the initial first-layer weights projects the coordinates once. Each layer adds this projection before its activation, and each layer after the first combines its output with the incoming features through a residual connection. Both paths reuse the backbone's trainable parameter budget.
 
-## Fit an image
+## Reproduce the DIV2K 0847 wheel-spoke comparison
 
-From the repository root, run
+The demo fits the original 1,356 × 2,040 RGB image. The PSNR values below are measured on the entire image before PNG export. The 128 × 128 wheel crop on the project page starts at pixel `(1092, 1386)`, measured from the top left.
+
+| Model | Full-image PSNR from the paper run | Output directory |
+| --- | ---: | --- |
+| FINER | 26.25 dB | `results/finer/` |
+| CARE-INR (FINER) | 26.69 dB | `results/care-inr-finer/` |
+
+Download the [validation HR archive](https://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_valid_HR.zip) from the [DIV2K dataset](https://data.vision.ee.ethz.ch/cvl/DIV2K/). Place the archive in the repository root and run
 
 ```sh
+unzip DIV2K_valid_HR.zip DIV2K_valid_HR/0847.png
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python demo.py
+
+# FINER
+python demo.py --plain --device cuda
+# CARE-INR (FINER)
+python demo.py --device cuda
 ```
 
-The demo fits a 96 × 96 contour map on CPU using the paper's CARE-INR (FINER) model with seven hidden layers of width 128. As in the image compression experiments, each Adam iteration uses all pixels. Training uses the first 4,000 iterations of a 20,000-iteration cosine learning rate schedule from `1e-4` to `1e-5`. The demo prints full-image PSNR and writes `results/target.png` and `results/reconstruction.png`. To fit your own image with the SIREN backbone, run
+Both commands use seed 0, the same initial trainable weights, seven hidden layers of width 128, and all pixels at every iteration. Training uses the first 4,000 iterations of a 20,000-iteration Adam cosine learning rate schedule from `1e-4` to `1e-5`. The `--plain` flag disables both carrier and residual paths. Each model saves `target.png`, `reconstruction.png`, and `wheel.png` in its own output directory.
+
+The paper runs used an NVIDIA RTX 6000 Ada with PyTorch 2.1.0a0+32f93b1 and CUDA 12.2. The released model evaluates the same carrier directly in coordinate space. Floating-point operation order, software, and device can affect the numerical result.
+
+To fit another image with the SIREN backbone, run
 
 ```sh
 python demo.py --image photo.png --backbone siren
 ```
 
-Use `python demo.py --help` for image size, iteration count, device, seed, and output settings.
+Omit `--device cuda` to run on CPU. Use `python demo.py --help` to override the image size, iteration count, seed, or output directory.
 
 ## Use the model
 

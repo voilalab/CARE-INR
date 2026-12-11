@@ -16,6 +16,9 @@
     const [width, height] = grid.split(" ").map(Number);
     const [x0, y0, x1, y1] = box.split(" ").map(Number);
     const imageUrl = role => new URL(input.value + "-" + role + ".webp", directory).href;
+    for (const element of page.querySelectorAll("[data-div2k-demo]")) {
+      element.hidden = input.value !== "compression";
+    }
 
     thumbnail.src = imageUrl("scene");
     thumbnail.alt = sceneDescription;
@@ -45,4 +48,17 @@
   const selected = controls.querySelector("input:checked");
   if (selected) showSample(selected);
   controls.hidden = false;
+
+  function selectDemo() {
+    const input = controls.querySelector('input[value="compression"]');
+    input.checked = true;
+    showSample(input);
+  }
+  for (const link of page.querySelectorAll('a[href="#care-demo"]')) {
+    link.addEventListener("click", selectDemo);
+  }
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#care-demo") selectDemo();
+  });
+  if (location.hash === "#care-demo") selectDemo();
 })();
