@@ -17,13 +17,13 @@ python -m pip install -r requirements.txt
 python demo.py
 ```
 
-The demo fits a 96 × 96 contour map on CPU for 500 iterations, prints the full-image PSNR, and writes `results/target.png` and `results/reconstruction.png`. To fit your own image with the SIREN backbone, run
+The demo fits a 96 × 96 contour map on CPU using the paper's CARE-INR (FINER) model with seven hidden layers of width 128. As in the image compression experiments, each Adam iteration uses all pixels. Training uses the first 4,000 iterations of a 20,000-iteration cosine learning rate schedule from `1e-4` to `1e-5`. The demo prints full-image PSNR and writes `results/target.png` and `results/reconstruction.png`. To fit your own image with the SIREN backbone, run
 
 ```sh
 python demo.py --image photo.png --backbone siren
 ```
 
-Use `python demo.py --help` for image size, iteration count, seed, and output settings. The demo uses four hidden layers of width 64 for a quick fit.
+Use `python demo.py --help` for image size, iteration count, device, seed, and output settings.
 
 ## Use the model
 

@@ -38,11 +38,22 @@ def load_target(path, size):
     return Image.fromarray((255 * color).round().to(torch.uint8).numpy())
 
 
+def backward_image_mse(model, coords, pixels, chunk_size=65_536):
+    total = pixels.new_zeros(())
+    for start in range(0, len(pixels), chunk_size):
+        stop = start + chunk_size
+        squared_error = mse_loss(model(coords[start:stop]), pixels[start:stop], reduction="sum")
+        loss = squared_error / pixels.numel()
+        loss.backward()
+        total += loss.detach()
+    return total
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, help="input image (default: built-in contour map)")
     parser.add_argument("--size", type=int, default=96, help="maximum image side in pixels")
-    parser.add_argument("--iterations", type=int, default=500)
+    parser.add_argument("--iterations", type=int, default=4_000, help="training iterations (default: 4000)")
     parser.add_argument("--backbone", choices=("finer", "siren"), default="finer")
     parser.add_argument("--device", default="cpu", help="PyTorch device, e.g. cpu, cuda, or mps")
     parser.add_argument("--seed", type=int, default=0)
@@ -63,18 +74,17 @@ def main():
     coords = coordinate_grid(height, width).reshape(-1, 2).to(device)
     pixels = torch.from_numpy(np.array(target)).reshape(-1, 3).to(device, torch.float32) / 255
 
-    model = CAREINR(hidden_layers=4, hidden_dim=64, backbone=args.backbone, seed=args.seed).to(device)
-    optimizer = torch.optim.Adam(model.parameters(), lr=5e-4)
-    sampler = torch.Generator().manual_seed(args.seed)
+    model = CAREINR(backbone=args.backbone, seed=args.seed).to(device)
+    print(f"CARE-INR ({args.backbone.upper()}), {model.hidden_layers} hidden layers, "
+          f"width {model.hidden_dim}, {args.iterations:,} iterations")
+    start_lr, end_lr = 1e-4, 1e-5
+    schedule_iterations = 20_000
+    optimizer = torch.optim.Adam(model.parameters(), lr=start_lr)
     for iteration in range(1, args.iterations + 1):
-        if len(pixels) > 1024:
-            indices = torch.randint(len(pixels), (1024,), generator=sampler).to(device)
-            x, y = coords[indices], pixels[indices]
-        else:
-            x, y = coords, pixels
+        progress = min((iteration - 1) / (schedule_iterations - 1), 1.0)
+        optimizer.param_groups[0]["lr"] = end_lr + (start_lr - end_lr) * (1 + math.cos(math.pi * progress)) / 2
         optimizer.zero_grad(set_to_none=True)
-        loss = mse_loss(model(x), y)
-        loss.backward()
+        loss = backward_image_mse(model, coords, pixels)
         optimizer.step()
         if iteration == 1 or iteration % max(1, args.iterations // 5) == 0 or iteration == args.iterations:
             print(f"Iteration {iteration:>4} | training MSE {loss.item():.6f}")

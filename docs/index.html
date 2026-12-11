@@ -138,7 +138,7 @@
 
   <section class="paper-section" id="care-demo" aria-labelledby="care-demo-title">
     <h2 id="care-demo-title">Image fitting demo</h2>
-    <p>From the <a href="https://github.com/voilalab/CARE-INR">repository</a>, fit the built-in example on CPU. The demo writes the target and reconstruction to <code>results/</code> and reports full-image PSNR.</p>
+    <p>The <a href="https://github.com/voilalab/CARE-INR">demo</a> fits a 96 × 96 contour map on CPU using the paper’s CARE-INR (FINER) model with seven hidden layers of width 128. It fits all pixels at each of 4,000 iterations, writes the target and reconstruction to <code>results/</code>, and reports full-image PSNR.</p>
     <pre><code>python -m pip install -r requirements.txt
 python demo.py</code></pre>
     <p>To fit your own image with the SIREN backbone, run <code>python demo.py --image photo.png --backbone siren</code>.</p>
