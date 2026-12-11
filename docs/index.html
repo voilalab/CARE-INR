@@ -138,10 +138,28 @@
 
   <section class="paper-section" id="care-demo" aria-labelledby="care-demo-title">
     <h2 id="care-demo-title">Image fitting demo</h2>
-    <p>The <a href="https://github.com/voilalab/CARE-INR">demo</a> fits a 96 × 96 contour map on CPU using the paper’s CARE-INR (FINER) model with seven hidden layers of width 128. It fits all pixels at each of 4,000 iterations, writes the target and reconstruction to <code>results/</code>, and reports full-image PSNR.</p>
-    <pre><code>python -m pip install -r requirements.txt
+    <p>The <a href="https://github.com/voilalab/CARE-INR">demo</a> fits a 96 × 96 contour map using the paper’s CARE-INR (FINER) model with seven hidden layers of width 128. The default run fits all pixels for 4,000 iterations on CPU with seed 0.</p>
+    <div class="demo-layout">
+      <figure class="demo-result panel">
+        <div class="demo-pair">
+          <div class="care-shot">
+            <img src="assets/demo/target.png" width="96" height="96" loading="lazy" alt="Original contour map with curved bands of teal and gold.">
+            <span>Ground truth</span>
+          </div>
+          <div class="care-shot">
+            <img src="assets/demo/reconstruction.png" width="96" height="96" loading="lazy" alt="CARE-INR reconstruction of the same contour map after 4,000 iterations.">
+            <span>CARE-INR</span>
+          </div>
+        </div>
+        <figcaption>Full-image PSNR <strong>66.27 dB</strong>, measured before rounding the reconstruction to 8-bit RGB.</figcaption>
+      </figure>
+      <div>
+        <p>Run from the repository root to save both images in <code>results/</code>.</p>
+        <pre><code>python -m pip install -r requirements.txt
 python demo.py</code></pre>
-    <p>To fit your own image with the SIREN backbone, run <code>python demo.py --image photo.png --backbone siren</code>.</p>
+        <p>To fit your own image with the SIREN backbone, run <code>python demo.py --image photo.png --backbone siren</code>.</p>
+      </div>
+    </div>
   </section>
 
 </main>
