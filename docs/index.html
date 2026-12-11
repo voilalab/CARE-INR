@@ -30,11 +30,11 @@
     </div>
     <figure class="teaser panel" aria-labelledby="teaser-caption">
       <div class="teaser-strip">
-        <figure><img src="assets/teaser-compression.webp" width="768" height="578" alt="CARE-INR reconstruction of colorful building façades in DIV2K image 0836."><figcaption>Image compression</figcaption></figure>
-        <figure><img src="assets/teaser-ct.webp" width="512" height="512" alt="CARE-INR reconstruction of axial Mayo CT slice C023 from 50 views, displayed with intensities from 0 to 0.3."><figcaption>Sparse-view CT <span>(50 views)</span></figcaption></figure>
-        <figure><img src="assets/teaser-sr.webp" width="256" height="256" alt="CARE-INR reconstruction of rooftops and streets in SatSynthBurst image Landcover-770726."><figcaption>Multi-image super-resolution</figcaption></figure>
+        <figure><img src="assets/teaser-compression.webp" width="264" height="199" alt="CARE-INR reconstruction of colorful building façades in DIV2K image 0836."><figcaption>Image compression</figcaption></figure>
+        <figure><img src="assets/teaser-ct.webp" width="264" height="264" alt="CARE-INR reconstruction of axial Mayo CT slice C023 from 50 views."><figcaption>Sparse-view CT <span>(50 views)</span></figcaption></figure>
+        <figure><img src="assets/teaser-sr.webp" width="264" height="264" alt="CARE-INR reconstruction of rooftops and streets in SatSynthBurst image Landcover-770726."><figcaption>Multi-image super-resolution</figcaption></figure>
       </div>
-      <figcaption id="teaser-caption"><strong>CARE-INR reconstructions after 4,000 iterations.</strong> Each image is fitted separately using a FINER backbone with a fixed coordinate carrier and residual connections.</figcaption>
+      <figcaption id="teaser-caption"><strong>CARE-INR reconstructions after 4,000 iterations.</strong> Image compression is from Figure 9 in the supplement. CT and super-resolution are from Figure 5 in the paper. All three use the FINER backbone.</figcaption>
     </figure>
   </header>
 
@@ -61,7 +61,7 @@
 
   <section class="paper-section" id="care-comparisons" aria-labelledby="care-example-title">
     <h2 id="care-example-title">Reconstruction results</h2>
-    <p class="section-intro">Compare FINER and CARE-INR on the marked region of each image after 4,000 iterations.</p>
+    <p class="section-intro">Explore the five examples from Figure 1. Each crop shows the same region for plain FINER, CARE-INR (FINER), and ground truth. Both models use the same initialization bound and 4,000 iterations.</p>
     <div class="comparison panel">
       <fieldset class="care-controls" hidden>
         <legend class="care-sr-only">Choose an imaging task</legend>
@@ -70,7 +70,7 @@
                  data-detail="Spokes and metal rim of a vintage car wheel." data-grid="1356 2040" data-box="1092 1386 1220 1514" checked>
           <label for="care-select-compression">Image compression</label>
           <input class="care-radio" type="radio" name="care-example" value="ct" id="care-select-ct" aria-controls="care-sample"
-                 data-sample="Mayo C031 · 50 views" data-window="All three CT crops use the same display window." data-scene="An axial chest CT slice."
+                 data-sample="Mayo C031 · 50 views" data-window="All three CT crops use the display window [0, 0.3]." data-scene="An axial chest CT slice."
                  data-detail="A small branching structure beside a bright tissue boundary." data-grid="512 512" data-box="280 160 408 288">
           <label for="care-select-ct">Sparse-view CT</label>
           <input class="care-radio" type="radio" name="care-example" value="sr" id="care-select-sr" aria-controls="care-sample"
@@ -117,22 +117,22 @@
 
   <section class="paper-section" id="care-results" aria-labelledby="care-results-title">
     <h2 id="care-results-title">Quantitative results</h2>
-    <p>CARE-INR improves mean PSNR over the plain FINER backbone in each of the seven conditions. The largest gain is on CT with 25 views, where mean PSNR rises from 28.97 to 32.28 dB.</p>
+    <p>With the same initialization bound, CARE-INR improves mean PSNR over plain FINER in all seven conditions. The largest gain is 2.85 dB on 25-view CT.</p>
     <div class="metrics panel">
       <table>
-        <caption>Mean PSNR (dB)</caption>
-        <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR</th></tr></thead>
+        <caption>Mean PSNR (dB) from Table 1 of the paper</caption>
+        <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR (FINER)</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Image compression</th><td>27.44</td><td>27.90</td></tr>
-          <tr><th scope="row">CT · 25 views</th><td>28.97</td><td>32.28</td></tr>
-          <tr><th scope="row">CT · 50 views</th><td>31.05</td><td>33.40</td></tr>
-          <tr><th scope="row">CT · 100 views</th><td>31.27</td><td>33.52</td></tr>
-          <tr><th scope="row">Multi-image super-resolution</th><td>35.13</td><td>36.53</td></tr>
-          <tr><th scope="row">Denoising</th><td>26.76</td><td>27.26</td></tr>
-          <tr><th scope="row">Lensless imaging</th><td>15.36</td><td>16.03</td></tr>
+          <tr><th scope="row">Image compression</th><td>27.42</td><td>27.90</td></tr>
+          <tr><th scope="row">CT · 25 views</th><td>29.43</td><td>32.28</td></tr>
+          <tr><th scope="row">CT · 50 views</th><td>30.81</td><td>33.40</td></tr>
+          <tr><th scope="row">CT · 100 views</th><td>30.86</td><td>33.52</td></tr>
+          <tr><th scope="row">Multi-image super-resolution</th><td>35.78</td><td>36.53</td></tr>
+          <tr><th scope="row">Denoising</th><td>26.89</td><td>27.26</td></tr>
+          <tr><th scope="row">Lensless imaging</th><td>15.55</td><td>16.03</td></tr>
         </tbody>
       </table>
-      <p class="table-note">Each model uses seven hidden layers of width 128 and 4,000 iterations. The first-layer weight bound is 0.5 for FINER and 0.3125 for CARE-INR. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
+      <p class="table-note">Both models use a first-layer weight bound of 0.3125, seven hidden layers of width 128, and 4,000 iterations. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
     </div>
   </section>
 

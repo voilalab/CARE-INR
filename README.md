@@ -42,4 +42,15 @@ coords = torch.stack((xx, yy), dim=-1)
 rgb = model(coords)  # (height, width, 3)
 ```
 
-The model defaults to seven hidden layers of width 128, a carrier coefficient of `19/64`, and 99,843 trainable parameters for RGB. The `carrier` and `residual` flags independently enable the two paths. For matched ablations, keep the backbone, seed, and initialization bound fixed across variants. The FINER backbone defaults to a first-layer weight bound of 0.3125. To reproduce the plain FINER comparison with a bound of 0.5, use `CAREINR(backbone="finer", carrier=False, residual=False, first_weight_bound=0.5)`.
+The model defaults to seven hidden layers of width 128, a carrier coefficient of `19/64`, and 99,843 trainable parameters for RGB. The `carrier` and `residual` flags independently enable the two paths.
+
+## FINER comparison in the paper
+
+Table 1 uses the same first-layer weight initialization for plain FINER and CARE-INR (FINER). We tuned the uniform bound for this network configuration and used `first_weight_bound=0.3125` for both models. On 25-view CT, mean PSNR was **29.43 dB for FINER** and **32.28 dB for CARE-INR** across ten slices, with three seeds per slice.
+
+```python
+plain = CAREINR(backbone="finer", seed=0, carrier=False, residual=False)
+care = CAREINR(backbone="finer", seed=0)
+```
+
+With the same seed and bound, the two models start with identical trainable weights and biases.
