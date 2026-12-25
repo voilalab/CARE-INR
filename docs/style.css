@@ -100,7 +100,8 @@ body { margin: 0; background: #f7f7f7; }
   border-radius: 4px; padding: 5px 9px; color: #505050; font-size: .92rem; font-weight: 600;
 }
 .care-page .project-menu a:hover { background: #fff; color: var(--gold-dark); text-decoration: none; }
-.care-page .paper-section { padding: clamp(36px, 5vw, 64px) 0 0; scroll-margin-top: 1rem; }
+.care-page .paper-section { padding: clamp(36px, 5vw, 64px) 0 0; }
+.care-page .paper-section, .care-page #care-demo { scroll-margin-top: 5rem; }
 .care-page h2 {
   display: table; margin-bottom: 19px; border-bottom: 2px solid var(--gold); padding-bottom: 8px;
   color: var(--ink); font-size: clamp(1.7rem, 4vw, 2.38rem); font-weight: 650;

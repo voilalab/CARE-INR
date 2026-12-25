@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="CARE-INR adds coordinate carriers and residual connections to implicit neural representations for image reconstruction.">
   <title>CARE-INR: CArrier REsidual Implicit Neural Representations</title>
   <link rel="stylesheet" href="style.css">
@@ -34,7 +33,7 @@
         <figure><img src="assets/teaser-ct.webp" width="264" height="264" alt="CARE-INR reconstruction of axial Mayo CT slice C023 from 50 views."><figcaption>Sparse-view CT <span>(50 views)</span></figcaption></figure>
         <figure><img src="assets/teaser-sr.webp" width="264" height="264" alt="CARE-INR reconstruction of rooftops and streets in SatSynthBurst image Landcover-770726."><figcaption>Multi-image super-resolution</figcaption></figure>
       </div>
-      <figcaption id="teaser-caption"><strong>CARE-INR reconstructions after 4,000 iterations.</strong> Image compression is from Figure 9 in the supplement. CT and super-resolution are from Figure 5 in the paper. All three use the FINER backbone.</figcaption>
+      <figcaption id="teaser-caption"><strong>CARE-INR reconstructions after 4,000 iterations.</strong> Image compression is from Figure 8 in the appendix. CT and super-resolution are from Figure 5 in the paper. All three use the FINER backbone.</figcaption>
     </figure>
   </header>
 
@@ -100,12 +99,12 @@
           <div class="care-shot">
             <div class="care-stage"><img src="assets/compression-finer.webp" width="128" height="128" data-crop="finer" alt="FINER crop. Spokes and metal rim of a vintage car wheel."></div>
             <span>FINER</span>
-            <small data-div2k-demo>26.25 dB</small>
+            <small data-div2k-demo>25.93 dB</small>
           </div>
           <div class="care-shot care-ours">
             <div class="care-stage"><img src="assets/compression-care.webp" width="128" height="128" data-crop="care" alt="CARE-INR crop. Spokes and metal rim of a vintage car wheel."></div>
             <span>CARE-INR</span>
-            <small data-div2k-demo>26.69 dB</small>
+            <small data-div2k-demo>26.61 dB</small>
           </div>
           <div class="care-shot">
             <div class="care-stage"><img src="assets/compression-truth.webp" width="128" height="128" data-crop="truth" alt="Ground truth crop. Spokes and metal rim of a vintage car wheel."></div>
@@ -116,7 +115,7 @@
       </figure>
       <section class="demo-recipe" data-div2k-demo aria-labelledby="care-demo-title">
         <h3 id="care-demo-title">Reproduce the DIV2K 0847 wheel-spoke comparison</h3>
-        <p>The scores above are full-image PSNR from the paper runs on the original 1,356 × 2,040 RGB image. The marked 128 × 128 crop shows the wheel spokes. Both models use the same initial trainable weights (seed 0), seven hidden layers of width 128, and 4,000 full-image Adam iterations. CARE-INR enables the carrier and residual paths.</p>
+        <p>The scores above are full-image PSNR from the paper runs on the original 1,356 × 2,040 RGB image. The marked 128 × 128 crop shows the wheel spokes. Both models use the same initial trainable weights (seed 0, first layer bound 0.5), seven hidden layers of width 128, and 4,000 full-image Adam iterations. CARE-INR enables the carrier and residual paths.</p>
         <p>Download the <a href="https://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_valid_HR.zip">DIV2K validation HR archive</a>. Place it in the repository root and run these commands on a CUDA GPU.</p>
         <pre><code>unzip DIV2K_valid_HR.zip DIV2K_valid_HR/0847.png
 python -m pip install -r requirements.txt
@@ -132,22 +131,22 @@ python demo.py --device cuda</code></pre>
 
   <section class="paper-section" id="care-results" aria-labelledby="care-results-title">
     <h2 id="care-results-title">Quantitative results</h2>
-    <p>With the same initialization bound, CARE-INR improves mean PSNR over plain FINER in all seven conditions. The largest gain is 2.85 dB on 25-view CT.</p>
+    <p>With the same initialization bound, CARE-INR improves mean PSNR over plain FINER in all seven conditions. The largest gains are in sparse-view CT.</p>
     <div class="metrics panel">
       <table>
         <caption>Mean PSNR (dB) from Table 1 of the paper</caption>
         <thead><tr><th scope="col">Task</th><th scope="col">FINER</th><th scope="col">CARE-INR (FINER)</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Image compression</th><td>27.42</td><td>27.90</td></tr>
-          <tr><th scope="row">CT · 25 views</th><td>29.43</td><td>32.28</td></tr>
-          <tr><th scope="row">CT · 50 views</th><td>30.81</td><td>33.40</td></tr>
-          <tr><th scope="row">CT · 100 views</th><td>30.86</td><td>33.52</td></tr>
-          <tr><th scope="row">Multi-image super-resolution</th><td>35.78</td><td>36.53</td></tr>
-          <tr><th scope="row">Denoising</th><td>26.89</td><td>27.26</td></tr>
-          <tr><th scope="row">Lensless imaging</th><td>15.55</td><td>16.03</td></tr>
+          <tr><th scope="row">Image compression</th><td>27.44</td><td>28.05</td></tr>
+          <tr><th scope="row">CT · 25 views</th><td>28.97</td><td>31.56</td></tr>
+          <tr><th scope="row">CT · 50 views</th><td>31.05</td><td>33.59</td></tr>
+          <tr><th scope="row">CT · 100 views</th><td>31.27</td><td>33.94</td></tr>
+          <tr><th scope="row">Multi-image super-resolution</th><td>35.13</td><td>36.53</td></tr>
+          <tr><th scope="row">Denoising</th><td>26.76</td><td>27.20</td></tr>
+          <tr><th scope="row">Lensless imaging</th><td>15.36</td><td>16.04</td></tr>
         </tbody>
       </table>
-      <p class="table-note">Both models use a first-layer weight bound of 0.3125, seven hidden layers of width 128, and 4,000 iterations. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
+      <p class="table-note">Both models use seven hidden layers of width 128 and train for 4,000 iterations. We initialize the weights of the first layer uniformly in [−0.5, 0.5]. We average three seeds per image, then average across images. Each condition has ten targets, except multi-image super-resolution (twelve) and lensless imaging (twenty).</p>
     </div>
   </section>
 

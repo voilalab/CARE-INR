@@ -7,6 +7,9 @@ import torch
 from torch import nn
 
 
+FIRST_WEIGHT_BOUND = 0.5
+
+
 def _paired_uniform(tensor, family, seed, width, name):
     # The released experiments key each tensor independently. The constant 7
     # identifies the reference depth, so common layers match in depth ablations.
@@ -21,7 +24,7 @@ class CAREINR(nn.Module):
 
     Inputs have shape (..., input_dim). hidden_layers counts sine activations.
     first_weight_bound is the positive half-width of the first weight's uniform
-    initialization. It defaults to 0.3125 for FINER and 0.5 for SIREN.
+    initialization. Both backbones default to 0.5.
     """
 
     def __init__(
@@ -37,7 +40,7 @@ class CAREINR(nn.Module):
         residual=True,
         output_activation="sigmoid",
         seed=0,
-        first_weight_bound=None,
+        first_weight_bound=FIRST_WEIGHT_BOUND,
     ):
         super().__init__()
         dimensions = (input_dim, output_dim, hidden_dim, hidden_layers)
@@ -51,7 +54,7 @@ class CAREINR(nn.Module):
         if not math.isfinite(omega) or omega <= 0 or not math.isfinite(alpha):
             raise ValueError("omega must be positive and alpha must be finite.")
         if first_weight_bound is None:
-            first_weight_bound = 0.3125 if backbone == "finer" else 0.5
+            first_weight_bound = FIRST_WEIGHT_BOUND
         if not math.isfinite(first_weight_bound) or first_weight_bound <= 0:
             raise ValueError("first_weight_bound must be positive and finite.")
 
@@ -90,7 +93,12 @@ class CAREINR(nn.Module):
         head.bias.copy_(sample(head.bias, "head.bias") / root_width)
 
     def _carrier_term(self, coords):
-        return self.alpha * (coords @ self.carrier_projection.T) if self.carrier else None
+        if not self.carrier:
+            return None
+        # Keep the paper runs' order of operations for alpha * (coords @ W0.T).
+        frequencies = self.omega * self.carrier_projection / math.tau
+        phase = (math.tau * self.alpha) * (coords @ frequencies.T)
+        return phase / self.omega
 
     def _phase(self, z, derivative="training"):
         if derivative not in ("training", "forward"):

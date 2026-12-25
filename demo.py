@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image, ImageOps
-from torch.nn.functional import mse_loss
 
 from care_inr import CAREINR
 
@@ -29,7 +28,7 @@ def backward_image_mse(model, coords, pixels, chunk_size=65_536):
     total = pixels.new_zeros(())
     for start in range(0, len(pixels), chunk_size):
         stop = start + chunk_size
-        squared_error = mse_loss(model(coords[start:stop]), pixels[start:stop], reduction="sum")
+        squared_error = (model(coords[start:stop]) - pixels[start:stop]).square().sum()
         loss = squared_error / pixels.numel()
         loss.backward()
         total += loss.detach()
@@ -76,13 +75,14 @@ def main():
 
     model = CAREINR(backbone=args.backbone, seed=args.seed, carrier=not args.plain, residual=not args.plain).to(device)
     print(f"{model_name}, {width} x {height}, seed {args.seed}, {model.hidden_layers} hidden layers, "
-          f"width {model.hidden_dim}, {args.iterations:,} iterations")
+          f"width {model.hidden_dim}, first weight bound {model.first_weight_bound:g}, "
+          f"{args.iterations:,} iterations")
     start_lr, end_lr = 1e-4, 1e-5
     schedule_iterations = 20_000
     optimizer = torch.optim.Adam(model.parameters(), lr=start_lr)
     for iteration in range(1, args.iterations + 1):
-        progress = min((iteration - 1) / (schedule_iterations - 1), 1.0)
-        optimizer.param_groups[0]["lr"] = end_lr + (start_lr - end_lr) * (1 + math.cos(math.pi * progress)) / 2
+        phase = math.pi * min(iteration - 1, schedule_iterations - 1) / (schedule_iterations - 1)
+        optimizer.param_groups[0]["lr"] = end_lr + 0.5 * (start_lr - end_lr) * (1 + math.cos(phase))
         optimizer.zero_grad(set_to_none=True)
         loss = backward_image_mse(model, coords, pixels)
         optimizer.step()
@@ -91,7 +91,7 @@ def main():
 
     with torch.inference_mode():
         prediction = torch.cat([model(chunk).cpu() for chunk in coords.split(65_536)])
-        mse = mse_loss(prediction.double(), pixels.cpu().double()).item()
+        mse = (prediction.double() - pixels.cpu().double()).square().mean().item()
         psnr = -10 * math.log10(mse) if mse > 0 else math.inf
         reconstruction = prediction.reshape(height, width, 3).mul(255).round().to(torch.uint8).cpu().numpy()
     output.mkdir(parents=True, exist_ok=True)
